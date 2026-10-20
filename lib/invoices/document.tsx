@@ -104,11 +104,9 @@ export function InvoiceDocument({snapshot:s}:{snapshot:InvoiceSnapshot}) {
         </> : <View style={styles.row}><Text style={styles.description}>{s.invoice_type==='credit' ? s.credit_reason : 'Finance contribution towards the linked vehicle sale. This is not an additional vehicle sale.'}</Text><Text style={styles.amount}>{money(s.total)}</Text></View>}
         <View style={[styles.row,styles.total]}><Text>{s.invoice_type==='credit' ? 'CREDIT TOTAL' : 'TOTAL'}</Text><Text>{money(s.total)}</Text></View>
       </View>
-      {s.invoice_type!=='credit' && <View style={styles.payment} wrap={false}>
+      {s.invoice_type==='customer' && <View style={styles.payment} wrap={false}>
         <Text style={styles.label}>PAYMENT INSTRUCTIONS</Text>
-        {s.invoice_type==='customer' && s.payment_method && <Text style={styles.line}>Payment method: {invoicePaymentLabel(s.payment_method)}</Text>}
-        <Text style={styles.line}>{s.company.payment_details || 'Contact the dealership.'}</Text>
-        <Text style={styles.muted}>Please quote {s.document_number} with your payment. Request a current statement for payments received and any balance due.</Text>
+        <Text style={styles.line}>Payment method: {invoicePaymentLabel(s.payment_method)}</Text>
       </View>}
       <View style={styles.terms}>
         <Text style={styles.label} minPresenceAhead={40}>TERMS &amp; CONDITIONS</Text>
