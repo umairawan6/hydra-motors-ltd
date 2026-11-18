@@ -424,7 +424,13 @@ Phase 6 release verified on the live production domain (commit 3e1aa5e): reports
 Phase 7 local evidence: 110 tests, lint, typecheck and production build passed. The new full-workflow fixture rolls back its database changes; it does not issue a cloud invoice or make a real payment. Hosted acceptance remains tracked separately in docs/release-readiness.md.
 Hosted Phase 7 checks passed at commit cb67cf8: https://github.com/umairawan6/hydra-motors-ltd/actions/runs/38771941579. The Linux runner completed npm ci, all 110 tests, lint/typecheck and production build without Supabase/Vercel credentials. The initial lockfile failure was repaired by adding only the two missing transitive entries; direct dependency versions are unchanged.
 
-## Customer driving licence images
+## London migration and reset — deferred by owner
+
+The proposed [multi-tenant website and signup flow](project-phases.md#proposed-multi-tenant-website-and-onboarding-9-november-2026) adds one public website and guided company setup with logo, company details, theme and buyer-email sender settings. Shared releases reach every company; company settings stay separate. The three-company pilot scope includes automatic buyer invoice emails and a staff-only resend button. This is planned; the existing Hydra portal remains staff-only and automatic invoice email is not enabled by this change.
+
+On 29 October 2026 the owner initially requested a business-data reset and migration from Ireland (`eu-west-1`) to London (`eu-west-2`). New-project creation was rejected because the account had reached its two-active-free-project limit. The owner then explicitly deferred the move and upgrade, reserving a future upgrade for multi-tenant work. **No reset or migration was performed; neither project was paused or deleted.** Hydra remains connected to the existing Ireland project. Do not resume the reset, create a London project or change connections automatically after a plan upgrade; obtain a fresh instruction. Multi-tenant architecture is future work, not implemented or started by this decision, and needs its own tenant-isolation/access/storage design and validation before rollout.
+
+## Driving licence upload workflow
 
 1. Create/save a customer, then open their customer record. Authorized staff see a **Driving licence** section with separate **Front** and **Back** panels.
 2. Choose **Choose image** to upload a file, or **Take photo** to request the rear camera on supported mobile browsers. Desktop browsers may show a file picker instead. Each side accepts JPG/PNG/WebP up to **3 MB**; HEIC and PDF are unsupported. The limit leaves room within the cloud request-size limit.
