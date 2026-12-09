@@ -1,4 +1,6 @@
 @import '../styles/tokens.css';
+.customer-request-card { width:min(100%,680px); }
+.customer-request-card fieldset { border:1px solid var(--border); border-radius:8px; padding:16px; min-width:0; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--background); color: var(--text); font: 16px/1.5 Arial, sans-serif; }
 a { color: inherit; } button, input, select { font: inherit; }

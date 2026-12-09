@@ -29,6 +29,8 @@ Phase 6 implementation (15 October 2026): SQL aggregate report with inclusive Lo
 
 ## Proposed multi-tenant website and onboarding (9 November 2026)
 
+Phase 7 addition (9 December 2026): local customer self-service requests add manually shared, expiring links plus separate access codes, blank buyer details and optional private licence capture/upload, staff review/approval and explicit cleanup. Requests require customer and licence-management permissions together (administrator by default). No automatic email/SMS, existing-customer overwrite or multi-tenant access is introduced. Migration `20261209173740_customer_detail_requests.sql` and a controlled hosted submission/Storage review remain required before release. See `docs/customer-detail-requests.md` for setup, failure recovery and retention limitations. Phase 7 remains in progress; phases 8–9 remain the final security/recovery phases.
+
 Keep one public website and shared app under the platform brand. The website explains the product and pilot pricing, provides contact and privacy information, and links to **Sign up** and **Log in**. Each dealership has its own private workspace and branding; shared app releases reach every company.
 
 Shared releases update the app for all companies. Changes to a company's settings, sender, logo, theme or records affect only that company. Pilot-only features can be enabled for selected companies before wider release. Issued invoices and their saved PDFs keep their original content.

@@ -6,6 +6,7 @@ type SupplierInvoiceRow={id:string;supplier_name:string;supplier_address:string;
 export type Database = {
   public: {
     Tables: {
+      customer_detail_requests:Table<{id:string;recipient:string;channel:string;status:string;expires_at:string;created_at:string;submitted_at:string|null;approved_customer_id:string|null;candidate:Json;assets:Json}>;
       test_reset_control:Table<{id:number;enabled:boolean}>;
       test_reset_jobs:Table<{id:string;actor_id:string;counts:Json;assets:Json;created_at:string;completed_at:string|null}>;
       finance_providers:Table<{id:string;full_name:string;address:string;email:string;phone:string;archived:boolean;version:number;created_at:string}>;
@@ -34,6 +35,11 @@ export type Database = {
       supplier_invoice_summary:{Row:SupplierInvoiceRow & {balance:number};Relationships:[]};
     };
     Functions: {
+      create_customer_request:{Args:{recipient_value:string;channel_value:string;token_digest:string;code_digest:string};Returns:string};
+      replace_customer_request:{Args:{target:string;token_digest:string;code_digest:string};Returns:undefined};
+      approve_customer_request:{Args:{target:string};Returns:string};
+      close_customer_request:{Args:{target:string};Returns:Json};
+      finish_customer_request_cleanup:{Args:{target:string};Returns:undefined};
       import_autotrader_drafts:{Args:{items:Json};Returns:Json};
       sales_profit_report:{Args:{start_date:string;end_date:string};Returns:Json};
       begin_test_data_reset:{Args:{actor:string;request:string;confirmation:string};Returns:Json};
