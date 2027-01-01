@@ -7,7 +7,7 @@ Status: in progress. A passing build is not launch approval. Record date, commit
 - `npm ci`, `npm run check`, `npm run build` must pass on Node 24.
 - `tests/workflow-acceptance.test.ts` runs customer/stock creation → restricted costs → draft → issue/retry → receipt/retry → immutable snapshot → actual PDF rendering → sales/profit/CSV reconciliation in rollback-isolated embedded PostgreSQL. Expected: £10,000 sale, £7,500 costs, £2,500 profit, £2,000 cash, £8,000 due. Output: ignored `tmp/pdfs/workflow-acceptance.pdf`.
 - The other suites cover fresh/legacy migrations, role/RLS boundaries, stale edits, credits/refunds, supplier/finance allocations, reset safeguards and date-boundary reporting.
-- `.github/workflows/check.yml` repeats checks/build on pushes and pull requests without Supabase/Vercel credentials. A workflow definition is not evidence that a hosted run passed. Configure required checks/branch protection separately if desired; current Vercel Git deployment is not automatically blocked by this workflow.
+- `.github/workflows/check.yml` repeats checks/build on pushes and pull requests without Supabase/Vercel credentials. A second job applies every migration to a fresh Postgres 17 database and fails if any public table lacks RLS. A workflow definition is not evidence that a hosted run passed. Configure required checks/branch protection separately if desired; current Vercel Git deployment is not automatically blocked by this workflow.
 
 ## Hosted acceptance checklist
 
