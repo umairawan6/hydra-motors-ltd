@@ -199,9 +199,6 @@ update public.supplier_documents set path = tenant_id::text || '/' || path where
 update public.customer_licence_images set path = tenant_id::text || '/' || path where path not like tenant_id::text || '/%';
 update public.invoices set document_path = tenant_id::text || '/' || document_path
   where document_path is not null and document_path not like tenant_id::text || '/%';
-update storage.objects set name = '11111111-1111-4111-8111-111111111111/' || name
-  where bucket_id in ('vehicle-photos','invoice-pdfs','supplier-documents','customer-licences')
-    and name not like '11111111-1111-4111-8111-111111111111/%';
 
 alter table public.vehicle_photos add constraint vehicle_photos_check check (
   path = tenant_id::text || '/' || vehicle_id::text || '/' || id::text || '.jpg'

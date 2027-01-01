@@ -12,10 +12,11 @@ This note records the apply order and the decisions that are easy to miss during
 
 ## Apply order
 
+Existing files are test data that the owner no longer needs, so no existing files need moving. The SQL migration prefixes paths in the public metadata tables and does not change `storage.objects`.
+
 1. Apply the four `20270102120*` migrations to the target database.
-2. If live Storage objects still use the old `{id}/...` keys, run `scripts/migrate-storage-tenant-prefix.mjs` with a server-only service key. The SQL migration rewrites metadata paths and stub `storage.objects` names; it cannot move hosted blobs by itself.
-3. Deploy the application that reads memberships, tenant-prefixed paths, and per-tenant billing settings.
-4. Confirm the existing admin can sign in. That user is backfilled as Hydra Motors `owner`.
-5. Keep this change off `features/new-version` until the owner explicitly asks to merge. Merging that branch auto-deploys production.
+2. Deploy the application that reads memberships, tenant-prefixed paths, and per-tenant billing settings.
+3. Confirm the existing admin can sign in. That user is backfilled as Hydra Motors `owner`.
+4. Keep this change off `features/new-version` until the owner explicitly asks to merge. Merging that branch auto-deploys production.
 
 Do not apply these migrations to a live project from this change set. The current live database is described as holding only test data (7 customers, 12 vehicles, 3 sales).
