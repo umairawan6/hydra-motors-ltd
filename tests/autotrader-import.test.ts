@@ -31,7 +31,7 @@ it('rolls back the complete batch if a later row is invalid',async()=>{
 });
 it.each([staff.accountant,staff.inactive,null])('denies unpermitted imports for %s',async user=>{await expect(asStaff(db,user,sql=>run(sql,[car]))).rejects.toThrow();});
 it('requires read as well as write permission and rejects unidentified rows',async()=>{
-  await db.exec('begin');try{await db.exec("delete from role_permissions where role_key='sales' and permission_key='stock.read'");await db.query("select set_config('request.jwt.claim.sub',$1,true)",[staff.sales]);await db.exec('set local role authenticated');await expect(run(db,[car])).rejects.toThrow('Access denied');}finally{await db.exec('rollback');}
+  await db.exec('begin');try{await db.exec("delete from role_permissions where role_key in ('sales','salesperson') and permission_key='stock.read'");await db.query("select set_config('request.jwt.claim.sub',$1,true)",[staff.sales]);await db.exec('set local role authenticated');await expect(run(db,[car])).rejects.toThrow('Access denied');}finally{await db.exec('rollback');}
   await expect(asStaff(db,staff.admin,sql=>run(sql,[{make:'Unidentified'}]))).rejects.toThrow('requires a stock ID');
 });
 

@@ -14,7 +14,7 @@ export async function proxy(request: NextRequest) {
     },
   } });
   const { data: { user } } = await db.auth.getUser();
-  if (!user && request.nextUrl.pathname.startsWith('/dashboard')) {
+  if (!user && (request.nextUrl.pathname.startsWith('/dashboard') || request.nextUrl.pathname.startsWith('/select-tenant'))) {
     const destination = request.nextUrl.clone(); destination.pathname = '/login'; destination.search = '';
     const redirect = NextResponse.redirect(destination);
     response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie));
@@ -23,4 +23,4 @@ export async function proxy(request: NextRequest) {
   response.headers.set('Cache-Control', 'private, no-store');
   return response;
 }
-export const config = { matcher: ['/dashboard/:path*', '/login', '/forgot-password', '/update-password', '/auth/:path*'] };
+export const config = { matcher: ['/dashboard/:path*', '/select-tenant', '/login', '/forgot-password', '/update-password', '/auth/:path*'] };

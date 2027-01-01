@@ -1,12 +1,12 @@
 import {beforeAll,afterAll,it,expect} from 'vitest';
 import {randomUUID} from 'node:crypto';
 import type {PGlite} from '@electric-sql/pglite';
-import {database,asStaff,staff} from './helpers/database';
+import {database,asStaff,staff,tenantObjectPath} from './helpers/database';
 let db:PGlite;const customer=randomUUID();
 beforeAll(async()=>{db=await database();await db.query("insert into customers(id,full_name) values($1,'Synthetic licence fixture')",[customer]);});
 afterAll(async()=>await db?.close());
 async function prepare(sql:PGlite,side='front') {
- const id=randomUUID(),path=`${customer}/${id}.png`;
+ const id=randomUUID(),path=tenantObjectPath(customer,`${id}.png`);
  await sql.query('insert into customer_licence_images(id,customer_id,side,path) values($1,$2,$3,$4)',[id,customer,side,path]);return {id,path};
 }
 it('permits separate front/back uploads, private reads and removal for an administrator',async()=>{await asStaff(db,staff.admin,async sql=>{
@@ -49,7 +49,7 @@ it('allows explicit read-only delegation but denies uploads and immediately resp
 });
 it('includes licence assets in authorized reset cleanup without executing a live reset',async()=>{
  await db.exec('begin');try{
-  const imageId=randomUUID(),path=`${customer}/${imageId}.png`;
+  const imageId=randomUUID(),path=tenantObjectPath(customer,`${imageId}.png`);
   await db.query('insert into customer_licence_images(id,customer_id,side,path) values($1,$2,$3,$4)',[imageId,customer,'front',path]);
   await db.exec('update test_reset_control set enabled=true where id=1');
   const job=(await db.query<{job:{assets:{bucket:string;path:string}[]}}>("select begin_test_data_reset($1,$2,'RESET TEST DATA') job",[staff.admin,randomUUID()])).rows[0].job;

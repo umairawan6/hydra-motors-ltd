@@ -9,7 +9,7 @@ import type {ActionState} from '../../../../lib/validation';
 const jobSchema=z.object({id:z.uuid(),completed_at:z.string().nullable(),assets:z.array(z.object({bucket:z.enum(['invoice-pdfs','vehicle-photos','supplier-documents','customer-licences']),path:z.string().min(1).max(2048)}))});
 export async function resetTestData(_state:ActionState,form:FormData):Promise<ActionState> {
   const {profile,user}=await requireStaff();
-  if(profile.role!=='admin') return {error:'Administrator access required.'};
+  if(profile.role!=='admin' && profile.role!=='owner') return {error:'Administrator access required.'};
   if(!testResetEnabled()) return {error:'Test reset is disabled for this environment or project.'};
   const request=z.uuid().safeParse(form.get('request_key'));
   if(!request.success || form.get('confirmation')!=='RESET TEST DATA' || form.get('confirm')!=='on') return {error:'Type RESET TEST DATA exactly and confirm permanent removal.'};

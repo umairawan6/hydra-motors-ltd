@@ -11,6 +11,6 @@ export function CreateRoleForm() {
 export function RolePermissionsForm({ role, selected, enabled }: { role: string; selected: string[]; enabled: Permission[] }) {
   const [state, action] = useActionState(updateRolePermissions, {});
   const [checked, setChecked] = useState(selected);
-  const required = role === 'admin' ? ['users.manage', 'roles.manage', 'audit.read'] : [];
+  const required = role === 'admin' || role === 'owner' ? ['users.manage', 'roles.manage', 'audit.read'] : [];
   return <form action={action}><input type="hidden" name="role" value={role} /><fieldset><legend className="muted small">Granted permissions</legend><div className="permission-grid">{enabled.map(permission => <label className="check-label" key={permission}><input type="checkbox" name="permissions" value={permission} checked={checked.includes(permission)} onChange={event => setChecked(values => event.target.checked ? [...values, permission] : values.filter(value => value !== permission))} disabled={required.includes(permission)} />{permissionLabels[permission]}{required.includes(permission) && <input type="hidden" name="permissions" value={permission} />}</label>)}</div></fieldset><SubmitButton>Save permissions</SubmitButton>{state.error && <p className="alert danger" role="alert">{state.error}</p>}{state.success && <p className="alert success" role="status">{state.success}</p>}</form>;
 }

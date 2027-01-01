@@ -8,7 +8,7 @@ export type ImportState={error?:string;success?:string};
 export async function importStock(_state:ImportState,form:FormData):Promise<ImportState> {
   const {db,permissions}=await requireStaff('stock.write');
   if(!can(permissions,'stock.read')) return {error:'Stock read permission is also required.'};
-  if(form.get('confirm')!=='on') return {error:'Confirm that this is authorized Hydra Motors stock data.'};
+  if(form.get('confirm')!=='on') return {error:'Confirm that this is authorized dealership stock data.'};
   const raw=form.get('rows');if(typeof raw!=='string' || new TextEncoder().encode(raw).length>MAX_IMPORT_BYTES) return {error:'Import data is missing or too large.'};
   let payload;try{payload=importRowsSchema.safeParse(JSON.parse(raw));}catch{return {error:'Invalid import data. Preview the CSV again.'};}
   if(!payload.success) return {error:'Invalid vehicle rows. Preview a valid CSV again.'};

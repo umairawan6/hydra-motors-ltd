@@ -29,7 +29,7 @@ const csp = [
 
 const config: NextConfig = {
   poweredByHeader: false,
-  outputFileTracingIncludes: { '/dashboard/invoices/*/pdf': ['./public/branding/hydra-logo.png'] },
+  outputFileTracingIncludes: { '/dashboard/invoices/*/pdf': ['./public/branding/**'] },
   experimental: { serverActions: { bodySizeLimit: '6mb' } },
   async headers() {
     return [{

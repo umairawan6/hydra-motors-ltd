@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {afterAll,beforeAll,describe,expect,it} from 'vitest';
 import type {PGlite} from '@electric-sql/pglite';
-import {database,asStaff,staff} from './helpers/database';
+import {database,asStaff,staff,tenantObjectPath} from './helpers/database';
 let db:PGlite;
 beforeAll(async()=>{db=await database();});
 afterAll(async()=>{await db.close();});
@@ -23,13 +23,13 @@ describe('admin-only test reset',()=>{
   it('still permits normal photo finalization without granting reset-table access',async()=>{
     await asStaff(db,staff.manager,async sql=>{
       const vehicle=(await sql.query<{id:string}>('select save_vehicle($1::jsonb,0) id',[JSON.stringify({registration:'UPLOAD01',make:'Test',model:'Car',model_year:'2024',mileage:'10000'})])).rows[0].id;
-      const photo=randomUUID();await sql.query('insert into vehicle_photos(id,vehicle_id,path) values($1,$2,$3)',[photo,vehicle,vehicle+'/'+photo+'.png']);
+      const photo=randomUUID();await sql.query('insert into vehicle_photos(id,vehicle_id,path) values($1,$2,$3)',[photo,vehicle,tenantObjectPath(vehicle,photo+'.png')]);
       await sql.query('update vehicle_photos set ready=true where id=$1',[photo]);
       expect((await sql.query<{ready:boolean}>('select ready from vehicle_photos where id=$1',[photo])).rows[0].ready).toBe(true);
     });
   });
   it('keeps finalized attachments immutable outside a reset even for the owner',async()=>{
-    await expect(transaction(async()=>{await asAdmin(async()=>{const fixture=await seed();await db.query('insert into vehicle_photos(id,vehicle_id,path,ready) values($1,$2,$3,true)',[fixture.photo,fixture.vehicle,fixture.vehicle+'/'+fixture.photo+'.png']);await db.exec('update test_reset_control set enabled=true');await db.exec('delete from vehicle_photos');});})).rejects.toThrow('immutable');
+    await expect(transaction(async()=>{await asAdmin(async()=>{const fixture=await seed();await db.query('insert into vehicle_photos(id,vehicle_id,path,ready) values($1,$2,$3,true)',[fixture.photo,fixture.vehicle,tenantObjectPath(fixture.vehicle,fixture.photo+'.png')]);await db.exec('update test_reset_control set enabled=true');await db.exec('delete from vehicle_photos');});})).rejects.toThrow('immutable');
   });
   it.each([staff.admin,staff.manager,staff.sales,staff.accountant,null])('denies direct browser-role execution for %s',async actor=>{
     await expect(asStaff(db,actor,()=>begin(staff.admin))).rejects.toThrow('permission denied');
@@ -46,10 +46,10 @@ describe('admin-only test reset',()=>{
       await db.query("select record_payment($1,100,'cash','TEST',$2,null)",[fixture.sale,randomUUID()]);
       const bill=(await db.query<{id:string}>('select create_supplier_invoice($1::jsonb,$2) id',[JSON.stringify({supplier_name:'Disposable supplier',supplier_address:'Test address',supplier_reference:'TEST',total:500,invoice_date:'2026-10-15',due_date:'2026-10-21',description:'Test',vehicle_id:fixture.vehicle,cost_treatment:'additional'}),randomUUID()])).rows[0].id;
       await db.query("select record_supplier_payment($1,500,'cash','TEST',$2,null)",[bill,randomUUID()]);
-      const photoPath=fixture.vehicle+'/'+fixture.photo+'.png';const attachmentPath=bill+'/'+fixture.attachment+'.pdf';
+      const photoPath=tenantObjectPath(fixture.vehicle,fixture.photo+'.png');const attachmentPath=tenantObjectPath(bill,fixture.attachment+'.pdf');
       await db.query('insert into vehicle_photos(id,vehicle_id,path,ready) values($1,$2,$3,true)',[fixture.photo,fixture.vehicle,photoPath]);
       await db.query('insert into supplier_documents(id,invoice_id,path,ready) values($1,$2,$3,true)',[fixture.attachment,bill,attachmentPath]);
-      const path=fixture.sale+'/'+invoice+'.pdf';
+      const path=tenantObjectPath(fixture.sale,invoice+'.pdf');
       await db.query("insert into storage.objects(bucket_id,name) values('invoice-pdfs',$1)",[path]);
       await db.query("insert into storage.objects(bucket_id,name) values('vehicle-photos',$1),('supplier-documents',$2)",[photoPath,attachmentPath]);
       const before=(await db.query<{count:number}>('select count(*)::integer count from profiles')).rows[0].count;
@@ -62,7 +62,7 @@ describe('admin-only test reset',()=>{
       for(const table of ['customers','vehicles','vehicle_costs','sales','payments','invoices','finance_providers','finance_invoices','finance_settlements','supplier_invoices','supplier_payments','supplier_documents','vehicle_photos']) expect((await db.query('select * from '+table)).rows).toHaveLength(0);
       expect((await db.query('select * from profiles')).rows).toHaveLength(before);
       expect((await db.query<{company_name:string}>('select company_name from billing_settings')).rows[0].company_name).toBe('Keep company');
-      expect((await db.query('select * from roles')).rows).toHaveLength(4);
+      expect((await db.query('select * from roles')).rows.length).toBeGreaterThanOrEqual(6);
       expect((await db.query('select * from invoice_sequences')).rows.length).toBeGreaterThan(0);
       expect((await db.query("select * from audit_logs where entity='customers'")).rows).toHaveLength(0);
       expect((await db.query("select * from audit_logs where action='reset_started'")).rows).toHaveLength(1);
@@ -78,6 +78,6 @@ describe('admin-only test reset',()=>{
     });});
   });
   it('does not declare completion while any captured Storage object remains',async()=>{
-    await expect(transaction(async()=>{await db.exec('update test_reset_control set enabled=true');await db.exec("insert into storage.objects(bucket_id,name) values('invoice-pdfs','orphan-test.pdf')");const job=(await begin()).rows[0].job;await db.query('select complete_test_data_reset($1,$2)',[staff.admin,job.id]);})).rejects.toThrow('cleanup');
+    await expect(transaction(async()=>{await db.exec('update test_reset_control set enabled=true');await db.query("insert into storage.objects(bucket_id,name) values('invoice-pdfs',$1)",[tenantObjectPath('orphan-test.pdf')]);const job=(await begin()).rows[0].job;await db.query('select complete_test_data_reset($1,$2)',[staff.admin,job.id]);})).rejects.toThrow('cleanup');
   });
 });

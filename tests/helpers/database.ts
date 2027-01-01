@@ -1,6 +1,10 @@
 import {PGlite} from '@electric-sql/pglite';
 import {readFileSync,readdirSync} from 'node:fs';
 export const staff={admin:'10000000-0000-4000-8000-000000000001',manager:'10000000-0000-4000-8000-000000000002',sales:'10000000-0000-4000-8000-000000000003',accountant:'10000000-0000-4000-8000-000000000004',inactive:'10000000-0000-4000-8000-000000000005'};
+export const hydraTenant='11111111-1111-4111-8111-111111111111';
+export const valueRidesTenant='22222222-2222-4222-8222-222222222222';
+export const tenantObjectPath=(...parts:string[])=>[hydraTenant,...parts].join('/');
+const membershipRole=(role:string)=>role==='admin'?'owner':role==='sales'||role==='inactive'?'salesperson':role;
 export async function database(last='99999999999999') {
   const db=new PGlite();
   await db.exec(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
@@ -13,10 +17,22 @@ export async function database(last='99999999999999') {
     grant execute on function auth.uid() to authenticated,anon;
     grant select,insert,update,delete on storage.objects to authenticated;`);
   for(const name of readdirSync('supabase/migrations').sort().filter(name=>name.endsWith('.sql') && name.slice(0,14)<=last)) await db.exec(readFileSync(`supabase/migrations/${name}`,'utf8'));
+  const tenantReady=(await db.query<{exists:boolean}>(`select exists(select 1 from information_schema.tables where table_schema='public' and table_name='tenant_memberships') as exists`)).rows[0].exists;
   for(const [role,id] of Object.entries(staff)) {
     await db.query('insert into auth.users(id,email) values($1,$2)',[id,`${role}@example.com`]);
-    await db.query('update public.profiles set role=$1,active=$2 where id=$3',[role==='inactive' ? 'sales' : role,role!=='inactive',id]);
+    if(tenantReady) {
+      await db.query('update public.profiles set full_name=$1 where id=$2',[role,id]);
+      await db.query(
+        `insert into public.tenant_memberships(user_id,tenant_id,role,active) values($1,$2,$3,$4)
+         on conflict (user_id,tenant_id) do update set role=excluded.role, active=excluded.active`,
+        [id,hydraTenant,membershipRole(role),role!=='inactive']
+      );
+      if(role!=='inactive') await db.query('insert into public.user_active_tenants(user_id,tenant_id) values($1,$2) on conflict (user_id) do update set tenant_id=excluded.tenant_id',[id,hydraTenant]);
+    } else {
+      await db.query('update public.profiles set role=$1,active=$2 where id=$3',[role==='inactive' ? 'sales' : role,role!=='inactive',id]);
+    }
   }
+  if(tenantReady) await db.query("select set_config('app.tenant_id',$1,false)",[hydraTenant]);
   return db;
 }
 export async function asStaff<T>(db:PGlite,id:string|null,work:(db:PGlite)=>Promise<T>,commit=false) {
