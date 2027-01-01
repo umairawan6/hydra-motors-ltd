@@ -12,10 +12,25 @@ function validRequest(request:Request,limit:number) {
   const size=Number(request.headers.get('content-length'));
   return request.headers.get('origin')===new URL(request.url).origin && Number.isFinite(size) && size>0 && size<=limit;
 }
+function clientAddress(request:Request) {
+  const forwarded=request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return (forwarded || request.headers.get('x-real-ip') || 'unknown').slice(0,128);
+}
+async function allowRequest(request:Request,token:string,action:'verify'|'submit') {
+  const {data,error}=await supabaseAdmin().rpc('check_customer_request_rate_limit',{
+    ip_digest:secretHash(clientAddress(request)),
+    token_digest:secretHash(token),
+    action_name:action,
+  });
+  if(error) return reply('Service unavailable. Contact the dealership.',503);
+  if(!data) return reply('Too many attempts. Wait a few minutes and try again.',429);
+  return null;
+}
 export async function POST(request:Request) {
   if(!validRequest(request,2048)) return reply('Invalid request.',400);
   try {
     const input=requestCredentialsSchema.safeParse(await request.json());if(!input.success) return reply('Link or code unavailable.',403);
+    const limited=await allowRequest(request,input.data.token,'verify');if(limited) return limited;
     const {data,error}=await supabaseAdmin().rpc('verify_customer_request',{token_digest:secretHash(input.data.token),code_digest:secretHash(`${input.data.token}:${input.data.code}`)});
     return error ? reply('Service unavailable. Contact the dealership.',503) : data ? Response.json({verified:true},{headers}) : reply('Link or code unavailable.',403);
   } catch {return reply('Service unavailable. Contact the dealership.',503);}
@@ -25,6 +40,7 @@ export async function PUT(request:Request) {
   try {
     const form=await request.formData();const credentials=requestCredentialsSchema.safeParse({token:form.get('token'),code:form.get('code')});
     if(!credentials.success) return reply('Link or code unavailable.',403);
+    const limited=await allowRequest(request,credentials.data.token,'submit');if(limited) return limited;
     const input=requestCustomerSchema.safeParse({full_name:form.get('full_name'),email:form.get('email'),phone:form.get('phone'),address:form.get('address'),archived:false});
     if(!input.success || form.get('confirm')!=='on') return reply(input.success ? 'Confirm your details before submitting.' : input.error.issues[0].message);
     const files:{id:string;side:string;bytes:Uint8Array;extension:string;mime:string}[]=[];

@@ -95,7 +95,7 @@ Planned flow: server-only credentials → reviewed import preview → match exte
 
 ## 1. Run locally
 
-Requirements: Node.js **22.13+ or 24 LTS** (Node 24 used for local checks), npm and a Supabase project. Git is needed to publish the repository. Supabase CLI/Docker are optional for local database development.
+Requirements: Node.js **22.13+ or 24 LTS** (Node 24 used for local checks), npm and a Supabase project. Git is needed to publish the repository. For isolated local development, install Docker and the Supabase CLI and use the local stack below instead of the production database.
 
 From this project folder, in PowerShell:
 
@@ -151,10 +151,20 @@ Run each complete file once, in this order:
 11. `supabase/migrations/20261014000595_query_indexes.sql`
 12. `supabase/migrations/20261015000100_auth_helper_privileges.sql`
 13. `supabase/migrations/20261015152512_admin_test_data_reset.sql`
-14. `supabase/migrations/20261015160739_sales_profit_reports.sql`
+14. `supabase/migrations/20261015161447_sales_profit_reports.sql`
 15. `supabase/migrations/20261015223253_test_reset_api_delete_guard.sql`
 16. `supabase/migrations/20261015224811_draft_vehicle_stock.sql`
 17. `supabase/migrations/20261015230040_autotrader_draft_import.sql`
+18. `supabase/migrations/20261016122926_invoice_warranty.sql`
+19. `supabase/migrations/20261016133330_stock_price_gearbox.sql`
+20. `supabase/migrations/20261016151802_vehicle_fuel_type.sql`
+21. `supabase/migrations/20261017121044_customer_licence_images.sql`
+22. `supabase/migrations/20261017150409_invoice_payment_and_sale_terms.sql`
+23. `supabase/migrations/20261209173740_customer_detail_requests.sql`
+24. `supabase/migrations/20270101120000_default_privileges.sql`
+25. `supabase/migrations/20270101120100_audit_read_deny.sql`
+26. `supabase/migrations/20270101120200_fk_indexes_rls_initplan.sql`
+27. `supabase/migrations/20270101120300_customer_request_rate_limit.sql`
 
 Use a current Supabase PostgreSQL 15+ project. Storage migrations require Supabase's `storage` schema and create private buckets/policies. Before applying stock migration 00300 to existing data, resolve registrations that collide after uppercasing/removing spaces and VINs that collide after uppercasing. The migration deliberately refuses ambiguous duplicates instead of deleting vehicles.
 
@@ -184,7 +194,7 @@ supabase db push --dry-run
 supabase db push
 ```
 
-Run `supabase init` only if `supabase/config.toml` does not exist. `db push` applies changes to the linked project: review the dry run and confirm the project reference first.
+Run `supabase init` only if neither `supabase/config.toml` nor `supabase/config.jsonc` exists. `db push` applies changes to the linked project: review the dry run and confirm the project reference first. Six historical filenames were renamed in the repository so their version timestamps match the live `schema_migrations` history; that alignment is repo-only and does not re-apply those migrations.
 
 For an unchanged starter whose baseline was previously applied manually, record that fact **before** `db push`:
 
@@ -203,7 +213,44 @@ supabase migration list
 
 `migration repair` changes history only; it does not execute SQL. Mark only migrations actually reflected in that database. Keep migrations in Git; add new files for future changes instead of editing applied migrations.
 
-For isolated local development, install Docker, run `supabase start` after initialization, and use its local URL/keys. Apply migrations with `supabase migration up`. Configure local Auth/signup/email templates separately in `supabase/config.toml`; dashboard settings do not apply to the local stack. Never use `db reset --linked` on a live database.
+For isolated local development, install Docker, run `supabase start` after initialization, and use its local URL/keys. Apply migrations with `supabase migration up`. Configure local Auth/signup/email templates separately in `supabase/config.jsonc`; dashboard settings do not apply to the local stack. Never use `db reset --linked` on a live database.
+
+### Local stack with seeded fake data
+
+Do not point a development `.env.local` at the production project `qcmedrrqfkmihoevchiq`. Use the committed local config and fictitious seed instead:
+
+```powershell
+npx supabase start
+npx supabase status
+```
+
+Copy the local API URL, publishable key and secret key from `supabase status` into `.env.local`. Set `NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000`. `supabase start` applies every migration and then `supabase/seed.sql`, which inserts fake customers, draft/available vehicles, vehicle costs and approved invoice settings. It does not create Auth users. In local Studio (`http://127.0.0.1:54323`) create a confirmed email user, then run `supabase/bootstrap-admin.sql` with that UUID. Reset the local database with `npx supabase db reset` when you want a clean seeded copy. Never run that reset against a linked production project.
+
+### Staging on a second free Supabase project
+
+Create a second free-plan Supabase project for staging. Apply the same migrations, disable public signup, and use fictitious data only. In Vercel, set Preview environment variables to the staging URL and keys, scoped to preview branches. Keep Production variables pointed at the live project. Add the staging origin to that staging project's Auth redirect URLs. Do not copy production customer records, licence images or invoices into staging.
+
+### Backup and restore
+
+On the free plan, take logical dumps yourself; do not rely on paid point-in-time recovery.
+
+```powershell
+npx supabase db dump --linked -f roles.sql --role-only
+npx supabase db dump --linked -f schema.sql
+npx supabase db dump --linked -f data.sql --data-only --use-copy
+```
+
+Export Storage objects separately: download every object from `vehicle-photos`, `invoice-pdfs`, `supplier-documents` and `customer-licences`, keeping bucket names and paths. Database dumps do not contain file bytes.
+
+Test restore on a disposable local stack or the staging project, never on production:
+
+1. Start a clean local stack or empty staging project.
+2. Restore roles, then schema, then data with `psql`.
+3. Recreate private buckets if needed and upload the exported objects to the same paths.
+4. Sign in with a staging/local admin and confirm customers, stock, invoices and private files open.
+5. Record the dump date and restore result. Repeat after schema changes.
+
+Keep dumps off Git and out of public storage.
 
 ## 3. Configure Supabase Auth and email
 
@@ -322,6 +369,8 @@ npm run start
 
 `check` runs lint, typecheck and tests. Tests use PGlite (embedded PostgreSQL) to exercise actual grants, RLS and RPCs with minimal Auth/Storage identity fixtures; no live credentials or Docker needed. They cover fresh/upgrade migrations, roles, stale edits, stock uniqueness, atomic issue/retry behavior, balances, credits/refunds, finance allocation and expense counting. PDF tests generate clearly fictitious samples under ignored `tmp/pdfs/`; these were rendered for visual inspection. Local SQL fixtures do not prove live Supabase Auth, upload service behavior, independent-client concurrency or deployment behavior.
 
+GitHub Actions also runs `scripts/ci-fresh-db.sh` against a disposable Postgres 17 service. That job applies every migration and fails if any public table lacks RLS. It uses stub Auth/Storage objects and does not need cloud credentials.
+
 `lib/supabase/database.types.ts` contains schema-derived starter types. After connecting a project and applying migrations, generate authoritative types using an installed, logged-in Supabase CLI:
 
 ```powershell
@@ -332,7 +381,7 @@ npm run typecheck
 
 The generation script preserves the existing file on CLI failure. Do not include database credentials or access tokens in committed scripts.
 
-Runtime dependency audit command: `npm audit --omit=dev`. Full `npm audit` currently reports an unpatched `braces` dependency in the Next.js lint-tool chain; keep tooling updated and review upstream advisories. No runtime advisory was reported during implementation.
+Runtime dependency audit command: `npm audit --omit=dev`. Full `npm audit` should be reviewed after dependency updates. Keep tooling updated and review upstream advisories.
 
 ESLint 9 is pinned for compatibility with Next.js's bundled lint plugins. Move to ESLint 10 once those plugins support it; do not force conflicting peer dependencies. The lockfile was checked with a clean-install dry run.
 
@@ -460,7 +509,7 @@ Postgres stores the link to each file. `customer_licence_images` contains an ima
 
 Upload sequence: validate the staff session/permissions and file size/content signature → create a pending metadata row → upload into private Storage → mark the row ready. Only completed uploads are displayed as viewable images. Failed uploads are cleaned up where possible, otherwise shown as incomplete entries for retry/removal. No server secret is sent to the browser for these uploads. Licence images are not included in sale snapshots or invoices, and do not change MOT or Auto Trader behavior.
 
-Migration 21 (`20261017112510_customer_licence_images.sql`) creates the private bucket, constrained metadata table, separate permissions/RLS, and includes licence objects in the existing administrator test-reset cleanup job. Apply this migration before deploying the feature to a different Supabase project; do not rerun the starter schema. **No business reset is required.** Storage backups and database backups are separate concerns: recovery must restore both object files and their database links. Phase 8 must agree identity-document retention/removal rules; Phase 9 must verify recovery of both metadata and Storage objects. Automatic retention expiry is not implemented.
+Migration 21 (`20261017121044_customer_licence_images.sql`) creates the private bucket, constrained metadata table, separate permissions/RLS, and includes licence objects in the existing administrator test-reset cleanup job. Apply this migration before deploying the feature to a different Supabase project; do not rerun the starter schema. **No business reset is required.** Storage backups and database backups are separate concerns: recovery must restore both object files and their database links. Phase 8 must agree identity-document retention/removal rules; Phase 9 must verify recovery of both metadata and Storage objects. Automatic retention expiry is not implemented.
 
 Verification (17 October 2026): all 172 tests, lint, typecheck and production build passed. Migration 21 is applied; the hosted bucket is private with a 3 MB limit, table RLS is enabled, and only admin has the new permissions by default. The authenticated customer screen displayed front/back controls; Take photo switched the front input to rear-camera capture while leaving the back picker unchanged. No real licence was uploaded, no live removal/reset was performed, and mobile camera hardware/end-to-end browser file upload were not exercised. Permission, private-object access, front/back uniqueness, metadata ownership protection and reset cleanup tracking are covered by isolated database tests. Existing project-wide security-advisor items remain tracked for Phase 8; this change does not claim that audit is complete.
 
@@ -470,7 +519,7 @@ PDF wording refinement (20 October 2026): the customer payment box prints only *
 
 On Create/Edit customer sale, select **Cash**, **Card** or **Bank transfer** under Customer payment method. Not specified remains available for incomplete drafts. The method is saved with the draft and captured at issuance; the customer PDF prints it under Payment instructions. It describes the selected method only: it does **not** create a receipt, mark the invoice paid or change its outstanding balance. Record actual money received through Record payment/refund; its method initially follows the invoice choice and can be changed.
 
-Invoice settings has two administrator-editable fields: **Short terms (invoice page one)** and **Full terms and conditions (separate printed page)**. Migration 22 (`20261017145949_invoice_payment_and_sale_terms.sql`) loads the owner's supplied nine clauses and contact block verbatim as plain text, including **355 Bath Road**, and uses the requested short paragraph on page one. It does not change the separate registered/billing address. Future customer invoices capture both texts permanently; finance/credit documents linked to those invoices inherit that snapshot. Existing issued snapshots/stored PDFs are unchanged, including documents linked to older sale snapshots without the full-terms field.
+Invoice settings has two administrator-editable fields: **Short terms (invoice page one)** and **Full terms and conditions (separate printed page)**. Migration 22 (`20261017150409_invoice_payment_and_sale_terms.sql`) loads the owner's supplied nine clauses and contact block verbatim as plain text, including **355 Bath Road**, and uses the requested short paragraph on page one. It does not change the separate registered/billing address. Future customer invoices capture both texts permanently; finance/credit documents linked to those invoices inherit that snapshot. Existing issued snapshots/stored PDFs are unchanged, including documents linked to older sale snapshots without the full-terms field.
 
 The supplied wording renders as a two-page A4 document: invoice, short terms and signatures on page one; full terms on page two. All pages include the invoice number and page count. Longer custom edits can continue onto additional pages so text is never truncated. Changing settings affects future issuance, not existing documents. Local validation: 178 tests, lint, typecheck and production build passed; customer, finance and credit samples each rendered as two pages, and the customer pages were visually checked. Tests verify method selection creates no payment and settings changes do not alter issued terms.
 
@@ -478,7 +527,7 @@ Release status (17 October 2026): migration 22 is applied to the existing Hydra 
 
 ## Warranty selection
 
-On **Sales & invoices → Create sale**, choose **3 months**, **6 months** or **12 months** in Warranty, then save the draft. The default is **Not specified**; no warranty is assumed. The selection remains editable while the sale is a draft and is captured permanently at issuance. Customer invoice PDFs show the selected duration under vehicle details; unspecified/legacy warranties are omitted. Existing issued documents are unchanged. Migration `20261016122644_invoice_warranty.sql` adds the nullable constrained duration and updates the existing protected draft/issue RPCs without changing permission grants. Validation: 146 tests, lint, typecheck and production build passed; a six-month sample was rendered and visually checked on one A4 page.
+On **Sales & invoices → Create sale**, choose **3 months**, **6 months** or **12 months** in Warranty, then save the draft. The default is **Not specified**; no warranty is assumed. The selection remains editable while the sale is a draft and is captured permanently at issuance. Customer invoice PDFs show the selected duration under vehicle details; unspecified/legacy warranties are omitted. Existing issued documents are unchanged. Migration `20261016122926_invoice_warranty.sql` adds the nullable constrained duration and updates the existing protected draft/issue RPCs without changing permission grants. Validation: 146 tests, lint, typecheck and production build passed; a six-month sample was rendered and visually checked on one A4 page.
 
 ## Draft vehicle stock workflow
 
@@ -495,7 +544,7 @@ Draft-stock live verification: Vercel Production commit a6c35b7 reported Ready. 
 
 ### Stock prices and gearboxes (16 October 2026)
 
-Fuel type is also available in stock add/edit screens and the stock table: **Petrol, Diesel, Hybrid, Diesel hybrid, Electric**, with **Not recorded** for missing information. CSV imports accept `fuel_type` (alias `fuel`), case-insensitively; `Diesel hybrid`, `diesel-hybrid` and `diesel_hybrid` map to the same value. Existing vehicles remain blank until confirmed rather than guessing fuel. Migration 20 (`20261016151612_vehicle_fuel_type.sql`) validates the field in the protected save/import RPCs and preserves it when older archive/save payloads omit it. This field is for stock; invoice contents are unchanged.
+Fuel type is also available in stock add/edit screens and the stock table: **Petrol, Diesel, Hybrid, Diesel hybrid, Electric**, with **Not recorded** for missing information. CSV imports accept `fuel_type` (alias `fuel`), case-insensitively; `Diesel hybrid`, `diesel-hybrid` and `diesel_hybrid` map to the same value. Existing vehicles remain blank until confirmed rather than guessing fuel. Migration 20 (`20261016151802_vehicle_fuel_type.sql`) validates the field in the protected save/import RPCs and preserves it when older archive/save payloads omit it. This field is for stock; invoice contents are unchanged.
 
 Fuel release verification: migration 20 is applied; all 162 tests, lint, typecheck and production build passed. The live authenticated Add vehicle page showed all five fuel choices and Not recorded. No live stock record was created for verification.
 
@@ -505,7 +554,7 @@ CSV imports now accept `price` (aliases `asking_price`, `advertised_price`, `ret
 
 Selecting an available vehicle when creating a sale suggests its advertised price. Staff can edit that sale price before issuance without changing the vehicle's advertised price. Custom entered prices are retained during record search and vehicle changes; an unchanged suggested price follows a newly selected vehicle. Gearbox is captured in the issue-time vehicle snapshot and printed on the invoice when known. Existing issued PDFs are unchanged.
 
-Migration 19 (`20261016133026_stock_price_gearbox.sql`) is applied to Hydra Supabase. The 12 previously imported Drafts were enriched with prices and gearboxes verified from their public adverts, filling missing values only. Local validation: 156 tests, lint, typecheck and production build passed; the invoice sample with gearbox and warranty was rendered and visually checked on one A4 page.
+Migration 19 (`20261016133330_stock_price_gearbox.sql`) is applied to Hydra Supabase. The 12 previously imported Drafts were enriched with prices and gearboxes verified from their public adverts, filling missing values only. Local validation: 156 tests, lint, typecheck and production build passed; the invoice sample with gearbox and warranty was rendered and visually checked on one A4 page.
 
 Release verification: Vercel Production `bbf5660` reported Ready. The authenticated stock table displayed the new Price/Gearbox columns with saved imported values (including Prius £4,750 Automatic and Touareg £18,250 Automatic). Database verification confirmed all 12 imported Drafts have both fields. No sale was issued for live testing; invoice price independence and gearbox snapshots were exercised in rollback-isolated database tests.
 

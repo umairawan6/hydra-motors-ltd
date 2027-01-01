@@ -15,5 +15,11 @@ export function reportCsv(report:SalesReport) {
   const headers=['Month','Invoices issued','Gross sales GBP','Credits GBP','Net sales GBP','Net receipts GBP'];
   if(report.profit_allowed) headers.push('Vehicle costs GBP','Overhead GBP','Missing cost adjustments','Trading profit GBP');
   const rows=report.months.map(m=>{const row:(string|number)[]=[m.month,m.sales_count,m.gross,m.credits,m.revenue,m.cash];if(report.profit_allowed) row.push(m.cost ?? '',m.overhead ?? '',m.missing_costs ?? '',m.profit ?? 'Incomplete costs');return row;});
-  return '\uFEFF'+[headers,...rows].map(row=>row.map(value=>'"'+String(value).replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n';
+  return '\uFEFF'+[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+}
+function csvCell(value:string|number) {
+  if(typeof value==='number') return '"'+String(value).replaceAll('"','""')+'"';
+  const text=String(value);
+  const safe=/^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return '"'+safe.replaceAll('"','""')+'"';
 }

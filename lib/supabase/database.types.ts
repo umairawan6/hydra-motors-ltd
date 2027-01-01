@@ -7,6 +7,7 @@ export type Database = {
   public: {
     Tables: {
       customer_detail_requests:Table<{id:string;recipient:string;channel:string;status:string;expires_at:string;created_at:string;submitted_at:string|null;approved_customer_id:string|null;candidate:Json;assets:Json}>;
+      customer_request_rate_limits:Table<{bucket:string;window_start:string;hits:number}>;
       test_reset_control:Table<{id:number;enabled:boolean}>;
       test_reset_jobs:Table<{id:string;actor_id:string;counts:Json;assets:Json;created_at:string;completed_at:string|null}>;
       finance_providers:Table<{id:string;full_name:string;address:string;email:string;phone:string;archived:boolean;version:number;created_at:string}>;
@@ -35,6 +36,7 @@ export type Database = {
       supplier_invoice_summary:{Row:SupplierInvoiceRow & {balance:number};Relationships:[]};
     };
     Functions: {
+      check_customer_request_rate_limit:{Args:{ip_digest:string;token_digest:string;action_name:string};Returns:boolean};
       create_customer_request:{Args:{recipient_value:string;channel_value:string;token_digest:string;code_digest:string};Returns:string};
       replace_customer_request:{Args:{target:string;token_digest:string;code_digest:string};Returns:undefined};
       approve_customer_request:{Args:{target:string};Returns:string};
