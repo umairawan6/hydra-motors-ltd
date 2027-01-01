@@ -1,39 +1,43 @@
 // Schema-derived application types through 20261014000595. Regenerate with npm run db:types after connecting Supabase.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 type Table<Row> = { Row: Row; Insert: Partial<Row>; Update: Partial<Row>; Relationships: [] };
-type FinanceInvoiceRow={id:string;sale_id:string;provider_id:string;due_date:string;total:number;status:string;void_reason:string|null;created_at:string};
-type SupplierInvoiceRow={id:string;supplier_name:string;supplier_address:string;supplier_reference:string;total:number;invoice_date:string;due_date:string;description:string;vehicle_id:string|null;cost_treatment:string;status:string;void_reason:string|null;request_key:string;request_data:Json;created_at:string};
+type FinanceInvoiceRow={id:string;tenant_id:string;sale_id:string;provider_id:string;due_date:string;total:number;status:string;void_reason:string|null;created_at:string};
+type SupplierInvoiceRow={id:string;tenant_id:string;supplier_name:string;supplier_address:string;supplier_reference:string;total:number;invoice_date:string;due_date:string;description:string;vehicle_id:string|null;cost_treatment:string;status:string;void_reason:string|null;request_key:string;request_data:Json;created_at:string};
 export type Database = {
   public: {
     Tables: {
-      customer_detail_requests:Table<{id:string;recipient:string;channel:string;status:string;expires_at:string;created_at:string;submitted_at:string|null;approved_customer_id:string|null;candidate:Json;assets:Json}>;
-      customer_request_rate_limits:Table<{bucket:string;window_start:string;hits:number}>;
+      tenants:Table<{id:string;name:string;slug:string;status:string;invoice_prefix:string;tagline:string;logo_path:string|null;contact_email:string;contact_phone:string;created_at:string;updated_at:string}>;
+      tenant_memberships:Table<{user_id:string;tenant_id:string;role:string;active:boolean;created_at:string;updated_at:string}>;
+      user_active_tenants:Table<{user_id:string;tenant_id:string;updated_at:string}>;
+      platform_admins:Table<{user_id:string;created_at:string}>;
+      customer_detail_requests:Table<{id:string;tenant_id:string;recipient:string;channel:string;status:string;expires_at:string;created_at:string;submitted_at:string|null;approved_customer_id:string|null;candidate:Json;assets:Json}>;
+      customer_request_rate_limits:Table<{bucket:string;window_start:string;hits:number;tenant_id:string|null}>;
       test_reset_control:Table<{id:number;enabled:boolean}>;
-      test_reset_jobs:Table<{id:string;actor_id:string;counts:Json;assets:Json;created_at:string;completed_at:string|null}>;
-      finance_providers:Table<{id:string;full_name:string;address:string;email:string;phone:string;archived:boolean;version:number;created_at:string}>;
+      test_reset_jobs:Table<{id:string;tenant_id:string;actor_id:string;counts:Json;assets:Json;created_at:string;completed_at:string|null}>;
+      finance_providers:Table<{id:string;tenant_id:string;full_name:string;address:string;email:string;phone:string;archived:boolean;version:number;created_at:string}>;
       finance_invoices:Table<FinanceInvoiceRow>;
-      finance_settlements:Table<{id:string;invoice_id:string;payment_id:string;created_at:string}>;
+      finance_settlements:Table<{id:string;tenant_id:string;invoice_id:string;payment_id:string;created_at:string}>;
       supplier_invoices:Table<SupplierInvoiceRow>;
-      supplier_payments:Table<{id:string;invoice_id:string;amount:number;method:string;reference:string;kind:string;original_payment_id:string|null;request_key:string;created_by:string;received_at:string}>;
-      supplier_documents:Table<{id:string;invoice_id:string;path:string;ready:boolean;created_at:string}>;
+      supplier_payments:Table<{id:string;tenant_id:string;invoice_id:string;amount:number;method:string;reference:string;kind:string;original_payment_id:string|null;request_key:string;created_by:string;received_at:string}>;
+      supplier_documents:Table<{id:string;tenant_id:string;invoice_id:string;path:string;ready:boolean;created_at:string}>;
       profiles: Table<{ id: string; full_name: string; email: string; role: string; active: boolean; created_at: string; updated_at: string }>;
-      roles: Table<{ key: string; name: string; system_role: boolean; created_at: string }>;
+      roles: Table<{ key: string; name: string; system_role: boolean; tenant_id: string | null; created_at: string }>;
       permissions: Table<{ key: string; description: string }>;
       role_permissions: Table<{ role_key: string; permission_key: string }>;
-      customer_licence_images:Table<{id:string;customer_id:string;side:'front'|'back';path:string;ready:boolean;created_at:string}>;
-      customers: Table<{ id: string; full_name: string; email: string | null; phone: string | null; address: string | null; created_at: string; archived:boolean; version:number; updated_at:string }>;
-      vehicles: Table<{ autotrader_stock_id:string|null;asking_price:number|null;gearbox:'automatic'|'manual'|null;fuel_type:'petrol'|'diesel'|'hybrid'|'diesel_hybrid'|'electric'|null; id: string; registration: string | null; vin: string | null; make: string | null; model: string | null; model_year: number | null; mileage: number | null; created_at: string; status:string; purchase_date:string|null; version:number; updated_at:string }>;
-      vehicle_costs: Table<{ vehicle_id: string; purchase_cost: number; preparation_cost: number; other_cost: number; updated_at: string; version:number }>;
-      vehicle_photos: Table<{id:string;vehicle_id:string;path:string;ready:boolean;created_at:string}>;
-      billing_settings:Table<{id:number;company_name:string;address:string;registration_number:string;email:string;phone:string;payment_details:string;terms:string;sale_terms:string;tax_mode:string;approved:boolean;updated_at:string}>;
-      sales: Table<{ id: string; customer_id: string; vehicle_id: string; invoice_number: string | null; sale_price: number; status: string; created_by: string; created_at: string;list_price:number;discount:number;fees:number;fee_description:string;warranty_months:number|null;payment_method:string|null;credited_amount:number;version:number;issued_at:string|null;snapshot:Json|null }>;
-      payments: Table<{ id: string; sale_id: string; amount: number; method: string; received_at: string; created_by: string;kind:string;original_payment_id:string|null;request_key:string|null;reference:string;finance_invoice_id:string|null }>;
-      invoices: Table<{ id: string; sale_id: string; invoice_type: string; version: number; document_path: string | null; issued_at: string | null;document_number:string|null;snapshot:Json|null;total:number|null;original_invoice_id:string|null;request_key:string|null;request_data:Json|null;pdf_status:string }>;
-      audit_logs: Table<{ id: number; actor_id: string | null; action: string; entity: string; entity_id: string | null; created_at: string; before_data: Json | null; after_data: Json | null; reason: string | null }>;
+      customer_licence_images:Table<{id:string;tenant_id:string;customer_id:string;side:'front'|'back';path:string;ready:boolean;created_at:string}>;
+      customers: Table<{ id: string; tenant_id:string; full_name: string; email: string | null; phone: string | null; address: string | null; created_at: string; archived:boolean; version:number; updated_at:string }>;
+      vehicles: Table<{ tenant_id:string; autotrader_stock_id:string|null;asking_price:number|null;gearbox:'automatic'|'manual'|null;fuel_type:'petrol'|'diesel'|'hybrid'|'diesel_hybrid'|'electric'|null; id: string; registration: string | null; vin: string | null; make: string | null; model: string | null; model_year: number | null; mileage: number | null; created_at: string; status:string; purchase_date:string|null; version:number; updated_at:string }>;
+      vehicle_costs: Table<{ tenant_id:string; vehicle_id: string; purchase_cost: number; preparation_cost: number; other_cost: number; updated_at: string; version:number }>;
+      vehicle_photos: Table<{id:string;tenant_id:string;vehicle_id:string;path:string;ready:boolean;created_at:string}>;
+      billing_settings:Table<{tenant_id:string;company_name:string;address:string;registration_number:string;email:string;phone:string;payment_details:string;terms:string;sale_terms:string;tax_mode:string;approved:boolean;updated_at:string}>;
+      sales: Table<{ id: string; tenant_id:string; customer_id: string; vehicle_id: string; invoice_number: string | null; sale_price: number; status: string; created_by: string; created_at: string;list_price:number;discount:number;fees:number;fee_description:string;warranty_months:number|null;payment_method:string|null;credited_amount:number;version:number;issued_at:string|null;snapshot:Json|null }>;
+      payments: Table<{ id: string; tenant_id:string; sale_id: string; amount: number; method: string; received_at: string; created_by: string;kind:string;original_payment_id:string|null;request_key:string|null;reference:string;finance_invoice_id:string|null }>;
+      invoices: Table<{ id: string; tenant_id:string; sale_id: string; invoice_type: string; version: number; document_path: string | null; issued_at: string | null;document_number:string|null;snapshot:Json|null;total:number|null;original_invoice_id:string|null;request_key:string|null;request_data:Json|null;pdf_status:string }>;
+      audit_logs: Table<{ id: number; tenant_id:string; actor_id: string | null; action: string; entity: string; entity_id: string | null; created_at: string; before_data: Json | null; after_data: Json | null; reason: string | null }>;
     };
     Views: {
-      finance_invoice_summary:{Row:FinanceInvoiceRow & {document_number:string|null;balance:number};Relationships:[]};
-      supplier_invoice_summary:{Row:SupplierInvoiceRow & {balance:number};Relationships:[]};
+      finance_invoice_summary:{Row:FinanceInvoiceRow & {tenant_id:string;document_number:string|null;balance:number};Relationships:[]};
+      supplier_invoice_summary:{Row:SupplierInvoiceRow & {tenant_id:string;balance:number};Relationships:[]};
     };
     Functions: {
       check_customer_request_rate_limit:{Args:{ip_digest:string;token_digest:string;action_name:string};Returns:boolean};
@@ -75,6 +79,12 @@ export type Database = {
       set_staff_access: { Args: { target_id: string; target_name: string; target_role: string; target_active: boolean }; Returns: undefined };
       create_staff_role: { Args: { role_key: string; role_name: string }; Returns: undefined };
       set_role_permissions: { Args: { target_role: string; requested_permissions: string[] }; Returns: undefined };
+      my_memberships: { Args: Record<string, never>; Returns: { tenant_id: string; tenant_name: string; tenant_slug: string; role: string; active: boolean; selected: boolean }[] };
+      set_active_tenant: { Args: { target: string }; Returns: undefined };
+      current_tenant_id: { Args: Record<string, never>; Returns: string | null };
+      profile_shares_current_tenant: { Args: { target: string }; Returns: boolean };
+      profile_has_any_membership: { Args: { target: string }; Returns: boolean };
+      provision_tenant: { Args: { tenant_name: string; tenant_slug: string; owner_id: string; invoice_prefix?: string }; Returns: string };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

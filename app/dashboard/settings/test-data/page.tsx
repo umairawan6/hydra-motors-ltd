@@ -7,13 +7,13 @@ import {testResetEnabled} from '../../../../lib/test-reset';
 import {BusinessForm} from '../../../../components/business-form';
 import {resetTestData} from './actions';
 export default async function TestData({searchParams}:{searchParams:Promise<{reset?:string}>}) {
-  const {profile}=await requireStaff();if(profile.role!=='admin') notFound();
+  const {profile,tenant}=await requireStaff();if(profile.role!=='admin' && profile.role!=='owner') notFound();
   const configured=testResetEnabled();
   const admin=configured ? supabaseAdmin() : null;
   const [control,pending]=admin ? await Promise.all([admin.from('test_reset_control').select('enabled').eq('id',1).maybeSingle(),admin.from('test_reset_jobs').select('id,created_at').is('completed_at',null).limit(1).maybeSingle()]) : [null,null];
   const ready=configured && !control?.error && !pending?.error && control?.data?.enabled===true;
   const tables=['customers','vehicles','sales','invoices','payments','supplier_invoices','supplier_payments','finance_providers'] as const;
-  const counts=ready && admin ? await Promise.all(tables.map(async table=>{const result=await admin.from(table).select('*',{count:'exact',head:true});return {table,count:result.count,error:!!result.error};})) : [];
+  const counts=ready && admin ? await Promise.all(tables.map(async table=>{const result=await admin.from(table).select('*',{count:'exact',head:true}).eq('tenant_id',tenant.id);return {table,count:result.count,error:!!result.error};})) : [];
   const countError=counts.some(item=>item.error);
   return <><div className="page-heading"><div><h1>Test data reset</h1><Link className="text-link" href="/dashboard/settings">Back to settings</Link></div><span className="badge">Administrator only</span></div>
     {(await searchParams).reset && <p className="alert success" role="status">Test business records and their uploaded files were cleared. Staff accounts, permissions and company settings were kept.</p>}

@@ -1,7 +1,5 @@
 import React from 'react';
-import {readFileSync} from 'node:fs';
-import path from 'node:path';
-import {Document,Page,Text,View,Image,StyleSheet,renderToBuffer} from '@react-pdf/renderer';
+import {Document,Page,Text,View,StyleSheet,renderToBuffer} from '@react-pdf/renderer';
 import {z} from 'zod';
 import {invoicePaymentLabel} from './payment-method';
 import {money,date} from '../business/format';
@@ -17,7 +15,6 @@ export const invoiceSnapshotSchema=z.object({
 });
 export type InvoiceSnapshot=z.infer<typeof invoiceSnapshotSchema>;
 
-const logo=readFileSync(path.join(process.cwd(),'public/branding/hydra-logo.png'));
 const styles=StyleSheet.create({
   page:{fontFamily:'Helvetica',fontSize:9,paddingTop:24,paddingHorizontal:38,paddingBottom:44,color:'#17283d'},
   header:{flexDirection:'row',justifyContent:'space-between',paddingBottom:10,marginBottom:12,borderBottomWidth:1,borderBottomColor:'#00a8c2'},
@@ -58,10 +55,6 @@ export function InvoiceDocument({snapshot:s}:{snapshot:InvoiceSnapshot}) {
     <Page size="A4" style={styles.page}>
       <View style={styles.header} wrap={false}>
         <View style={{width:'55%'}}>
-          {/* Embedded local artwork: invoice rendering never fetches an external logo. */}
-          {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf's Image primitive has no HTML alt prop. */}
-          <Image src={{data:logo,format:'png'}} style={styles.logo} />
-          <Text style={styles.tagline}>DRIVEN BY TRUST. DEFINED BY QUALITY.</Text>
           <Text style={styles.company}>{s.company.company_name}</Text>
           <Text style={styles.line}>{s.company.address.split(/\r?\n/).join(', ')}</Text>
           <Text style={styles.muted}>Company registration: {s.company.registration_number}</Text>
@@ -114,7 +107,7 @@ export function InvoiceDocument({snapshot:s}:{snapshot:InvoiceSnapshot}) {
       </View>
       {s.invoice_type==='customer' && <View>
         <View wrap={false}>
-        <Text style={styles.thanks}>Thank you for choosing Hydra Motors LTD. We wish you many happy miles.</Text>
+        <Text style={styles.thanks}>Thank you for choosing {s.company.company_name}. We wish you many happy miles.</Text>
         <Text style={styles.muted}>Optional signatures - acknowledgement of the recorded sale details.</Text>
         <View style={styles.signatures}>
           {['Seller signature','Buyer signature'].map(label=><View style={styles.signature} key={label}>

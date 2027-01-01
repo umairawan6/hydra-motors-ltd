@@ -7,12 +7,12 @@ import {can} from '../../../lib/auth/permissions';
 import {fileKind} from '../../../lib/business/files';
 import type {ActionState} from '../../../lib/validation';
 export async function uploadLicence(_state:ActionState,form:FormData):Promise<ActionState> {
-  const {db,permissions}=await requireStaff('customers.licence_manage');
+  const {db,permissions,tenant}=await requireStaff('customers.licence_manage');
   if(!can(permissions,'customers.read') || !can(permissions,'customers.licence_read')) return {error:'Customer and licence read permissions are required.'};
   const customer=z.uuid().safeParse(form.get('id')),side=z.enum(['front','back']).safeParse(form.get('side'));const file=form.get('file');
   if(!customer.success || !side.success || !(file instanceof File) || file.size===0 || file.size>3*1024*1024) return {error:'Choose a front/back JPG, PNG or WebP image up to 3 MB.'};
   const bytes=new Uint8Array(await file.arrayBuffer());const kind=fileKind(bytes);if(!kind) return {error:'Unsupported image content. Use JPG, PNG or WebP; HEIC and PDF are not supported.'};
-  const id=randomUUID(),path=`${customer.data}/${id}.${kind.extension}`;
+  const id=randomUUID(),path=`${tenant.id}/${customer.data}/${id}.${kind.extension}`;
   const metadata=await db.from('customer_licence_images').insert({id,customer_id:customer.data,side:side.data,path});
   if(metadata.error) return {error:'Unable to prepare upload. Check access and remove any existing image for this side before replacing it.'};
   const uploaded=await db.storage.from('customer-licences').upload(path,bytes,{contentType:kind.mime,upsert:false});
