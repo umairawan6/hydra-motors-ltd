@@ -45,6 +45,16 @@ describe('cross-tenant isolation',()=>{
     }
   });
 
+  it('hides the other tenant owner profile from a users.manage caller',async()=>{
+    const hydra=await asStaff(db,staff.admin,sql=>sql.query<{id:string;email:string}>('select id,email from profiles order by email'));
+    const value=await asStaff(db,rival.owner,sql=>sql.query<{id:string;email:string}>('select id,email from profiles order by email'));
+    expect(hydra.rows.map(row=>row.id)).not.toContain(rival.owner);
+    expect(value.rows.map(row=>row.id)).not.toContain(staff.admin);
+    expect(hydra.rows.some(row=>row.id===staff.admin)).toBe(true);
+    expect(value.rows.some(row=>row.id===rival.owner)).toBe(true);
+    expect(hydra.rows.map(row=>row.email)).not.toContain('value.owner@example.com');
+  });
+
   it('lets two tenants keep the same registration and VIN',async()=>{
     const hydra=await asStaff(db,staff.admin,sql=>sql.query<{registration:string}>('select registration from vehicles'));
     const value=await asStaff(db,rival.owner,sql=>sql.query<{registration:string}>('select registration from vehicles'));

@@ -82,6 +82,8 @@ export type Database = {
       my_memberships: { Args: Record<string, never>; Returns: { tenant_id: string; tenant_name: string; tenant_slug: string; role: string; active: boolean; selected: boolean }[] };
       set_active_tenant: { Args: { target: string }; Returns: undefined };
       current_tenant_id: { Args: Record<string, never>; Returns: string | null };
+      profile_shares_current_tenant: { Args: { target: string }; Returns: boolean };
+      profile_has_any_membership: { Args: { target: string }; Returns: boolean };
       provision_tenant: { Args: { tenant_name: string; tenant_slug: string; owner_id: string; invoice_prefix?: string }; Returns: string };
     };
     Enums: Record<string, never>;
